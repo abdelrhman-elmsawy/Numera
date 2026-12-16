@@ -154,13 +154,13 @@ export default function App() {
   return <div className="app-shell" data-theme={theme}>
     <aside className="sidebar">
       <a className="brand" href="#overview" onClick={event => { event.preventDefault(); setPage('overview'); }} aria-label="Numera home">
-        <span className="brand-mark">N<span>.</span></span>
+        <img className="brand-logo" src={`${import.meta.env.BASE_URL}numera-mark.svg`} alt="" aria-hidden="true" />
         <span className="brand-copy"><strong>numera</strong><small>NUMERICAL WORKSPACE</small></span>
       </a>
-      <div className="workspace-chip"><span className="status-dot"/> <span>STUDENT WORKSPACE</span></div>
+      <div className="workspace-chip"><span className="status-dot"/> <span>NUMERICAL WORKSPACE</span></div>
       <div className="side-label">WORKSPACE</div>
       <nav className="side-nav" aria-label="Main navigation">
-        {navItems.map(item => <button key={item.id} className={`nav-link ${page === item.id ? 'active' : ''}`} onClick={() => setPage(item.id)}>
+        {navItems.map(item => <button key={item.id} className={`nav-link ${page === item.id ? 'active' : ''}`} aria-current={page === item.id ? 'page' : undefined} onClick={() => setPage(item.id)}>
           <Icon name={item.icon}/><span>{item.label}</span>{item.tag && <small>{item.tag}</small>}
         </button>)}
       </nav>
