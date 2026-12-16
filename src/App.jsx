@@ -21,7 +21,7 @@ const ODE_SAMPLES = {
 
 const PDE_SAMPLE = {
   source: '0', left: '50*(3-y)', right: '50*(3-y)',
-  bottom: 'if(x<=1.5,50*(x+3),50*(6-x))', top: '0',
+  bottom: 'x<=1.5 ? 50*(x+3) : 50*(6-x)', top: '0',
   xMin: '0', xMax: '3', yMin: '0', yMax: '3', columns: '2', rows: '2', tolerance: '1e-10',
 };
 
@@ -210,7 +210,7 @@ export default function App() {
           <div className="panel-title"><span className="step-number">01</span><div><h2>Equation & boundary conditions</h2><p>Enter the source term and the four boundary functions.</p></div></div>
           <label className="field"><span>SOURCE TERM · f(x, y)</span><input value={pdeForm.source} onChange={event => setPdeValue('source', event.target.value)} placeholder="0" spellCheck={false}/><small>Poisson equation: ∂²u/∂x² + ∂²u/∂y² = f(x, y)</small></label>
           <div className="boundary-grid"><Field label="Left · u(xmin, y)" value={pdeForm.left} onChange={value => setPdeValue('left', value)}/><Field label="Right · u(xmax, y)" value={pdeForm.right} onChange={value => setPdeValue('right', value)}/><Field label="Bottom · u(x, ymin)" value={pdeForm.bottom} onChange={value => setPdeValue('bottom', value)}/><Field label="Top · u(x, ymax)" value={pdeForm.top} onChange={value => setPdeValue('top', value)}/></div>
-          <div className="syntax-hint">Boundary expressions use <code>y</code> on left/right and <code>x</code> on bottom/top. Piecewise values can use <code>if(condition, a, b)</code>.</div>
+          <div className="syntax-hint">Boundary expressions use <code>y</code> on left/right and <code>x</code> on bottom/top. Piecewise values can use <code>condition ? a : b</code>.</div>
           <div className="field-group-label">RECTANGULAR DOMAIN</div><div className="fields-grid"><Field label="x minimum" value={pdeForm.xMin} onChange={value => setPdeValue('xMin', value)}/><Field label="x maximum" value={pdeForm.xMax} onChange={value => setPdeValue('xMax', value)}/><Field label="y minimum" value={pdeForm.yMin} onChange={value => setPdeValue('yMin', value)}/><Field label="y maximum" value={pdeForm.yMax} onChange={value => setPdeValue('yMax', value)}/><Field label="Interior columns" value={pdeForm.columns} onChange={value => setPdeValue('columns', value)} type="number" hint="1–20"/><Field label="Interior rows" value={pdeForm.rows} onChange={value => setPdeValue('rows', value)} type="number" hint="1–20"/></div>
           <div className="fields-grid single-field"><Field label="Convergence tolerance" value={pdeForm.tolerance} onChange={value => setPdeValue('tolerance', value)} hint="Maximum change between successive iterations."/></div>
           <div className="sample-row"><span>LECTURE 10 · EXAMPLE 1</span><button type="button" onClick={() => setPdeForm(PDE_SAMPLE)}>Load boundary-value example</button></div>

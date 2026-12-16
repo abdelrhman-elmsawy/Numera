@@ -1,10 +1,10 @@
-import { all, create, derivative, parse, simplify } from 'mathjs';
+import { all, create, derivative, parse } from 'mathjs';
 
 const math = create(all);
 const ALLOWED_FUNCTIONS = new Set([
   'abs', 'acos', 'acosh', 'asin', 'asinh', 'atan', 'atan2', 'atanh',
   'ceil', 'cos', 'cosh', 'exp', 'floor', 'log', 'log10', 'max', 'min',
-  'round', 'sign', 'sin', 'sinh', 'sqrt', 'tan', 'tanh', 'if',
+  'round', 'sign', 'sin', 'sinh', 'sqrt', 'tan', 'tanh',
 ]);
 const ALLOWED_SYMBOLS = new Set(['x', 'y', 'pi', 'e']);
 const ALLOWED_OPERATORS = new Set(['+', '-', '*', '/', '^', '%', '==', '!=', '<', '>', '<=', '>=', 'and', 'or']);
@@ -24,6 +24,12 @@ export function compileExpression(source) {
     }
     if (current.isSymbolNode) {
       if (!ALLOWED_SYMBOLS.has(current.name)) throw new Error(`Unknown symbol “${current.name}”. Use x, y, pi or e.`);
+      return;
+    }
+    if (current.isConditionalNode) {
+      inspect(current.condition);
+      inspect(current.trueExpr);
+      inspect(current.falseExpr);
       return;
     }
     if (current.isOperatorNode) {
@@ -57,7 +63,7 @@ export function buildTotalDerivatives(expressionNode, order) {
     const previous = derivatives[index - 2];
     const dx = derivative(previous, 'x');
     const dy = derivative(previous, 'y');
-    const total = simplify(dx.add(dy.multiply(expressionNode)));
+    const total = math.simplify(math.add(dx, math.multiply(dy, expressionNode)));
     derivatives.push(total);
   }
   return derivatives;

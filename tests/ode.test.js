@@ -40,7 +40,7 @@ test('Expression parser rejects assignments and unknown variables', () => {
 test('Finite difference solver reproduces Lecture 10 interior values', () => {
   const result = solveEllipticPDE({
     source: '0', left: '50*(3-y)', right: '50*(3-y)',
-    bottom: 'if(x<=1.5,50*(x+3),50*(6-x))', top: '0',
+    bottom: 'x<=1.5 ? 50*(x+3) : 50*(6-x)', top: '0',
     xMin: 0, xMax: 3, yMin: 0, yMax: 3, columns: 2, rows: 2, tolerance: 1e-11,
   });
   closeTo(result.grid[1][1], 118.75, 1e-8);
