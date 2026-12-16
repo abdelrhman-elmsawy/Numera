@@ -10,7 +10,7 @@ async function expectNoHorizontalOverflow(page) {
 }
 
 test('branding, navigation, and ODE/PDE workflows fit the viewport', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.locator('.brand-logo')).toBeVisible();
   const logoLoads = await page.locator('.brand-logo').evaluate(img => img.complete && img.naturalWidth > 0);
   expect(logoLoads).toBeTruthy();
@@ -32,7 +32,7 @@ test('branding, navigation, and ODE/PDE workflows fit the viewport', async ({ pa
 });
 
 test('favicon is served from the deployed base path', async ({ page, request }) => {
-  await page.goto('/');
+  await page.goto('./');
   const faviconHref = await page.locator('link[rel="icon"]').getAttribute('href');
   expect(faviconHref).toContain('/Numera/favicon.svg');
   const response = await request.get(new URL(faviconHref, page.url()).toString());
