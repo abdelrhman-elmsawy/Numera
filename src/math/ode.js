@@ -2,7 +2,7 @@ import { buildTotalDerivatives, compileExpression, evaluateExpression, formatNum
 
 const METHOD_LABELS = {
   euler: 'Euler method',
-  modifiedEuler: 'Modified Euler method',
+  modifiedEuler: 'Modified Euler (Heun / explicit trapezoidal) method',
   rk2: 'Runge–Kutta · Order 2',
   rk4: 'Runge–Kutta · Order 4',
   taylor: 'Taylor-series method',

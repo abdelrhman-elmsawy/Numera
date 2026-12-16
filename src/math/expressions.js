@@ -8,22 +8,50 @@ const ALLOWED_FUNCTIONS = new Set([
 ]);
 const ALLOWED_SYMBOLS = new Set(['x', 'y', 'pi', 'e']);
 const ALLOWED_OPERATORS = new Set(['+', '-', '*', '/', '^', '%', '==', '!=', '<', '>', '<=', '>=', 'and', 'or']);
+const MAX_SOURCE_LENGTH = 180;
+const MAX_INPUT_NODES = 100;
+const MAX_DERIVATIVE_NODES = 3000;
+const MAX_DERIVATIVE_TEXT_LENGTH = 30000;
+
+function countNodes(node, maximum, description) {
+  let count = 0;
+  node.traverse(() => {
+    count += 1;
+    if (count > maximum) throw new Error(`${description} exceeds the supported complexity limit.`);
+  });
+  return count;
+}
 
 export function compileExpression(source) {
   if (typeof source !== 'string' || !source.trim()) throw new Error('Enter a mathematical expression first.');
-  if (source.length > 180) throw new Error('Expression is too long (maximum 180 characters).');
+  if (source.length > MAX_SOURCE_LENGTH) throw new Error(`Expression is too long (maximum ${MAX_SOURCE_LENGTH} characters).`);
+
   let node;
-  try { node = parse(source); } catch (error) { throw new Error(`Could not parse expression: ${error.message}`); }
+  try {
+    node = parse(source);
+  } catch (error) {
+    throw new Error(`Could not parse expression: ${error.message}`);
+  }
+
   let count = 0;
   function inspect(current) {
     count += 1;
-    if (count > 100) throw new Error('Expression is too complex.');
-    if (current.isConstantNode || current.isParenthesisNode) {
-      if (current.isParenthesisNode) inspect(current.content);
+    if (count > MAX_INPUT_NODES) throw new Error('Expression is too complex.');
+
+    if (current.isConstantNode) {
+      if (typeof current.value !== 'number' || !Number.isFinite(current.value)) {
+        throw new Error('Only finite real numeric constants are supported.');
+      }
+      return;
+    }
+    if (current.isParenthesisNode) {
+      inspect(current.content);
       return;
     }
     if (current.isSymbolNode) {
-      if (!ALLOWED_SYMBOLS.has(current.name)) throw new Error(`Unknown symbol “${current.name}”. Use x, y, pi or e.`);
+      if (!ALLOWED_SYMBOLS.has(current.name)) {
+        throw new Error(`Unknown symbol “${current.name}”. Use x, y, pi or e.`);
+      }
       return;
     }
     if (current.isConditionalNode) {
@@ -33,7 +61,7 @@ export function compileExpression(source) {
       return;
     }
     if (current.isOperatorNode) {
-      if (!ALLOWED_OPERATORS.has(current.op)) throw new Error(`Operator “${current.op}” is not supported.`);
+      if (!ALLOWED_OPERATORS.has(current.op)) throw new Error("Operator “${current.op}” is not supported.");
       current.args.forEach(inspect);
       return;
     }
@@ -45,6 +73,7 @@ export function compileExpression(source) {
     }
     throw new Error('This expression contains an unsupported construct. Use arithmetic and supported math functions only.');
   }
+
   inspect(node);
   return node;
 }
@@ -52,20 +81,39 @@ export function compileExpression(source) {
 export function evaluateExpression(nodeOrSource, scope) {
   const node = typeof nodeOrSource === 'string' ? compileExpression(nodeOrSource) : nodeOrSource;
   const value = node.evaluate(scope);
-  const number = typeof value === 'boolean' ? (value ? 1 : 0) : Number(value);
-  if (!Number.isFinite(number)) throw new Error('The expression produced a non-finite value. Check for division by zero or an invalid domain.');
-  return number;
+  if (typeof value === 'boolean') return value ? 1 : 0;
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new Error('The expression did not produce a finite real number. Check for division by zero, complex values, or an invalid function domain.');
+  }
+  return value;
 }
 
+/** Build y', y'', ... using the total-derivative operator D = ∂x + f ∂y. */
 export function buildTotalDerivatives(expressionNode, order) {
   const derivatives = [expressionNode];
-  for (let index = 2; index <= order; index += 1) {
-    const previous = derivatives[index - 2];
-    const dx = derivative(previous, 'x');
-    const dy = derivative(previous, 'y');
-    const total = math.simplify(parse(`${dx.toString()} + (${dy.toString()}) * (${expressionNode.toString()})`));
-    derivatives.push(total);
+
+  for (let derivativeOrder = 2; derivativeOrder <= order; derivativeOrder += 1) {
+    try {
+      const previous = derivatives[derivatives.length - 1];
+      const dx = derivative(previous, 'x');
+      const dy = derivative(previous, 'y');
+      countNodes(dx, MAX_DERIVATIVE_NODES, 'Taylor derivative');
+      countNodes(dy, MAX_DERIVATIVE_NODES, 'Taylor derivative');
+
+      const source = `${dx.toString()} + (${dy.toString()}) * (${expressionNode.toString()})`;
+      if (source.length > MAX_DERIVATIVE_TEXT_LENGTH) {
+        throw new Error('Taylor derivative expression is too long. Use a simpler right-hand side or a lower Taylor order.');
+      }
+      const combined = parse(source);
+      countNodes(combined, MAX_DERIVATIVE_NODES, 'Taylor derivative');
+      const total = math.simplify(combined);
+      countNodes(total, MAX_DERIVATIVE_NODES, 'Taylor derivative');
+      derivatives.push(total);
+    } catch (error) {
+      throw new Error(`Could not construct Taylor derivative of order ${derivativeOrder}: ${error.message}`);
+    }
   }
+
   return derivatives;
 }
 
