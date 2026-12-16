@@ -56,7 +56,7 @@ In the repository, open **Settings → Pages** and set **Build and deployment �
 The test suite checks the lecture examples:
 - Lecture 8 Euler: `y' = x² + y`, `y(0) = 1`, `h = 0.02`, ending at `x = 0.1`.
 - Lecture 8 Modified Euler: `y' = sqrt(x² + 4y²)`, `y(2.2) = 1.5`, `h = 0.2`.
-- Lecture 8 Taylor order 4: `y' = sin(y) + x`, `y(0) = 0`, `h = 0.2`.
+- Lecture 8 Taylor order 4: `y' = sin(y) + x`, `y(0) = 0`, `h = 0.2`. The displayed Taylor terms on Lecture 8 page 9 sum to `0.0214`; the slide's printed final value (`0.021466667`) does not match that arithmetic.
 - Lecture 9 RK2: `y' = x² + y²`, `y(0) = 0`, `h = 0.2`.
 - Lecture 9 RK4: `y' = 3x + y²`, `y(0) = 1`, `h = 0.1`.
 - Lecture 10 finite difference boundary-value example with two interior nodes in each direction.

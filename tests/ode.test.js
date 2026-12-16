@@ -29,7 +29,8 @@ test('Runge–Kutta order 4 reproduces Lecture 9 result', () => {
 
 test('Taylor order 4 reproduces Lecture 8 result', () => {
   const result = solveODE({ expression: 'sin(y)+x', method: 'taylor', x0: 0, y0: 0, xEnd: .2, h: .2, order: 4 });
-  closeTo(result.result, .021466667, 1e-8);
+  // The slide's displayed Taylor terms (0 + h²/2! + h³/3! + h⁴/4!) sum to 0.0214.
+  closeTo(result.result, .0214, 1e-8);
 });
 
 test('Expression parser rejects assignments and unknown variables', () => {
