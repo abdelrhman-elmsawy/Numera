@@ -70,4 +70,4 @@ A small discrete residual confirms that the grid equations have been solved to t
 
 ## License
 
-No license has been assigned.
+This project is licensed under the [MIT License](./LICENSE).
