@@ -1,10 +1,10 @@
 import { buildTotalDerivatives, compileExpression, evaluateExpression, formatNumber } from './expressions.js';
 
 const METHOD_LABELS = {
-  euler: 'Euler method',
+  euler: 'Forward Euler method',
   modifiedEuler: 'Modified Euler (Heun / explicit trapezoidal) method',
-  rk2: 'Runge–Kutta · Order 2',
-  rk4: 'Runge–Kutta · Order 4',
+  rk2: 'Explicit midpoint Runge–Kutta method (order 2)',
+  rk4: 'Classical Runge–Kutta method (order 4)',
   taylor: 'Taylor-series method',
 };
 
@@ -14,30 +14,37 @@ function finiteInput(value, label) {
   return number;
 }
 
+function checkedTaylorOrder(value) {
+  const order = Number(value);
+  if (!Number.isInteger(order) || order < 2 || order > 8) {
+    throw new Error('Taylor order must be an integer from 2 through 8.');
+  }
+  return order;
+}
+
 export function solveODE({ expression, method, x0, y0, xEnd, h, order = 4 }) {
-  if (!METHOD_LABELS[method]) throw new Error('Choose a supported numerical method.');
+  if (!Object.hasOwn(METHOD_LABELS, method)) throw new Error('Choose a supported numerical method.');
   const startX = finiteInput(x0, 'Initial x');
   let y = finiteInput(y0, 'Initial y');
   const endX = finiteInput(xEnd, 'Target x');
   const requestedStep = finiteInput(h, 'Step size');
+  const taylorOrder = method === 'taylor' ? checkedTaylorOrder(order) : undefined;
   if (requestedStep === 0) throw new Error('Step size cannot be zero.');
-  if (startX === endX) return { methodLabel: METHOD_LABELS[method], points: [{ n: 0, x: startX, y }], steps: [], result: y, stepCount: 0 };
+  if (startX === endX) return { methodLabel: METHOD_LABELS[method], points: [{ n: 0, x: startX, y }], steps: [], result: y, stepCount: 0, order: taylorOrder };
   const direction = Math.sign(endX - startX);
   if (Math.sign(requestedStep) !== direction) throw new Error('Step size must point from the initial x toward the target x.');
-  if (Math.abs(requestedStep) > Math.abs(endX - startX) * 2) throw new Error('Step size is too large for the requested interval.');
-  const taylorOrder = Math.max(2, Math.min(8, Math.trunc(Number(order) || 4)));
   const fNode = compileExpression(expression);
   const totalDerivatives = method === 'taylor' ? buildTotalDerivatives(fNode, taylorOrder) : null;
   const f = (x, value) => evaluateExpression(fNode, { x, y: value });
   const points = [{ n: 0, x: startX, y }];
   const steps = [];
   let x = startX;
-  const epsilon = 1e-12;
-
-  while (direction * (endX - x) > epsilon) {
+  while (direction * (endX - x) > 0) {
     if (steps.length >= 5000) throw new Error('Calculation exceeded 5,000 steps. Increase the step size.');
-    const step = direction * Math.min(Math.abs(requestedStep), Math.abs(endX - x));
-    const nextX = x + step;
+    const remaining = endX - x;
+    const step = Math.abs(requestedStep) >= Math.abs(remaining) ? remaining : requestedStep;
+    const nextX = Math.abs(requestedStep) >= Math.abs(remaining) ? endX : x + step;
+    if (nextX === x) throw new Error('The step size is too small to advance x at the current floating-point precision.');
     const f0 = f(x, y);
     let nextY;
     let details = [];
@@ -87,10 +94,8 @@ export function solveODE({ expression, method, x0, y0, xEnd, h, order = 4 }) {
       let factorial = 1;
       let power = 1;
       const terms = [`y(${formatNumber(x)}) = ${formatNumber(y)}`];
-      const derivativeValues = [];
       for (let derivativeIndex = 0; derivativeIndex < taylorOrder; derivativeIndex += 1) {
         const derivativeValue = evaluateExpression(totalDerivatives[derivativeIndex], { x, y });
-        derivativeValues.push(derivativeValue);
         power *= step;
         factorial *= derivativeIndex + 1;
         const term = derivativeValue * power / factorial;
