@@ -63,7 +63,7 @@ export function buildTotalDerivatives(expressionNode, order) {
     const previous = derivatives[index - 2];
     const dx = derivative(previous, 'x');
     const dy = derivative(previous, 'y');
-    const total = math.simplify(math.add(dx, math.multiply(dy, expressionNode)));
+    const total = math.simplify(parse(`${dx.toString()} + (${dy.toString()}) * (${expressionNode.toString()})`));
     derivatives.push(total);
   }
   return derivatives;
