@@ -3,3 +3,77 @@
 @media(max-width:780px){.sidebar{width:66px;flex-basis:66px;padding:20px 9px 12px;align-items:center}.brand{padding:0 0 25px}.brand-copy,.workspace-chip span:not(.status-dot),.side-label,.nav-link span,.nav-link small,.sidebar-note,.sidebar-bottom>span:not(.avatar){display:none}.brand-mark{font-size:31px}.workspace-chip{width:33px;height:33px;padding:0;justify-content:center;margin:0 0 22px}.side-nav{width:100%;align-items:center}.nav-link{width:46px;justify-content:center;padding:0}.nav-link.active{box-shadow:inset 0 -3px 0 var(--accent)}.sidebar-bottom{padding:14px 0 0;justify-content:center;width:100%}.avatar{width:32px;height:32px}.welcome-row{grid-template-columns:1fr;padding-top:10px}.hero-art{height:230px;max-width:430px;width:100%;margin:0 auto}.solver-layout,.pde-layout{grid-template-columns:1fr}.method-aside{display:grid;grid-template-columns:1fr 1fr}.method-index{font-size:43px}.page-content{padding-top:32px}.metrics-row{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.topbar{height:58px;flex-basis:58px;padding:0 15px}.browser-badge{display:none}.top-actions{gap:7px}.github-link{padding:0 8px}.page-content{padding:27px 15px 22px}.welcome-row h1{font-size:42px}.hero-description{font-size:12px}.hero-actions{gap:15px}.hero-art{height:208px}.formula-top{right:-10px;top:6px}.formula-bottom{left:-5px;bottom:2px}.formula-card{padding:9px 10px}.formula-card strong{font-size:10px}.section-heading{align-items:start;flex-direction:column;gap:6px}.tool-grid,.guide-grid{grid-template-columns:1fr}.tool-card{min-height:0}.overview-bottom{grid-template-columns:1fr}.page-intro h1{font-size:35px;letter-spacing:-1.8px}.intro-mark{width:76px;height:76px;margin-right:0;border-radius:13px}.intro-mark span{font-size:6px}.solver-panel{padding:17px 14px}.fields-grid,.boundary-grid{gap:12px 9px}.field input,.field select{font-size:11px}.sample-row{align-items:flex-start;flex-direction:column;gap:3px}.method-aside{grid-template-columns:1fr}.result-header{align-items:flex-start;flex-direction:column}.result-header h2{font-size:24px}.result-actions{width:100%}.answer-banner{align-items:flex-start;flex-direction:column}.answer-banner strong{font-size:25px}.chart-wrap,.table-card,.steps-card,.grid-card{padding:14px 12px}.heat-cell{min-height:45px}.heat-cell strong{font-size:8px}.heat-cell small{font-size:5px}.metrics-row{gap:7px}.metrics-row>div{padding:10px}.metrics-row strong{font-size:14px}.site-footer{flex-wrap:wrap;padding:13px 15px;font-size:8px}.history-panel{padding:8px 12px}.history-row{gap:8px}.history-info small{max-width:130px}.history-result strong{font-size:10px}.page-intro{align-items:flex-start}.guide-card p{min-height:0}.guide-card{padding:15px}.source-note{font-size:8px}}
 @media print{.sidebar,.topbar,.site-footer,.result-actions,.solver-layout,.hero-actions,.sample-row,.calculate-button{display:none!important}.app-shell,.main-area{display:block;background:#fff;color:#111}.page-content{width:100%;padding:10px}.results-section{margin-top:0}.answer-banner{print-color-adjust:exact;-webkit-print-color-adjust:exact}.table-card,.steps-card,.chart-wrap,.grid-card{break-inside:avoid}.chart-wrap svg{max-height:190px}}
+
+
+/* Responsive layout refinements */
+.brand-logo{display:block;width:40px;height:40px;flex:0 0 40px;object-fit:contain}
+.brand{min-width:0}
+.main-area,.page-content,.solver-panel,.method-card,.tool-card{min-width:0}
+img,svg{max-width:100%}
+
+@media(max-width:900px){
+  .app-shell{display:block;min-height:100vh;min-height:100dvh}
+  .sidebar{position:sticky;top:0;z-index:10;width:100%;height:auto;min-height:0;flex:none;padding:11px clamp(14px,3vw,28px) 8px;display:flex;flex-direction:column;align-items:stretch;gap:9px}
+  .brand{padding:0 4px;gap:10px}
+  .brand-logo{width:34px;height:34px;flex-basis:34px}
+  .sidebar .brand-copy{display:flex}
+  .workspace-chip,.side-label,.sidebar-spacer,.sidebar-note,.sidebar-bottom{display:none}
+  .side-nav{display:flex;flex-direction:row;align-items:center;width:100%;gap:6px;overflow-x:auto;overflow-y:hidden;padding:0 1px 4px;scrollbar-width:thin;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .sidebar .nav-link{display:flex;flex:0 0 auto;width:auto;height:38px;justify-content:center;gap:7px;padding:0 11px;white-space:nowrap;font-size:11px}
+  .sidebar .nav-link span{display:inline}
+  .sidebar .nav-link small{display:none}
+  .sidebar .nav-link.active{box-shadow:inset 0 -2px 0 var(--accent)}
+  .topbar{position:static;top:auto;height:58px;flex-basis:58px;padding:0 clamp(16px,3vw,30px)}
+  .page-content{width:min(1160px,100%);padding:clamp(24px,4vw,36px) clamp(16px,3vw,30px) 26px}
+  .site-footer{padding-left:clamp(16px,3vw,30px);padding-right:clamp(16px,3vw,30px)}
+}
+
+@media(max-width:700px){
+  .welcome-row{grid-template-columns:1fr;gap:8px;min-height:0;padding-top:8px}
+  .hero-art{height:215px;max-width:460px;width:100%;margin:0 auto}
+  .tool-grid,.guide-grid,.overview-bottom{grid-template-columns:1fr}
+  .solver-layout,.pde-layout{grid-template-columns:1fr}
+  .method-aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .metrics-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .section-heading{align-items:flex-start}
+  .page-intro{gap:14px}
+  .solver-panel{padding:19px}
+}
+
+@media(max-width:480px){
+  .sidebar{gap:7px;padding:9px 12px 7px}
+  .brand-logo{width:31px;height:31px;flex-basis:31px}
+  .brand-copy strong{font-size:19px}
+  .brand-copy small{font-size:7px;letter-spacing:1.25px}
+  .sidebar .nav-link{height:36px;padding:0 10px;font-size:10px}
+  .topbar{padding:0 13px}
+  .breadcrumb{gap:6px;font-size:10px}
+  .github-link span{display:none}
+  .page-content{padding-left:13px;padding-right:13px}
+  .welcome-row h1{font-size:clamp(34px,9vw,42px);letter-spacing:-2px}
+  .hero-art{height:190px;transform:none}
+  .formula-card{max-width:73%;padding:8px 9px}
+  .formula-card strong{font-size:10px}
+  .method-aside{grid-template-columns:1fr}
+  .fields-grid,.boundary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sample-row button{text-align:left}
+  .metrics-row>div{padding:9px 10px}
+  .heatmap{gap:2px}
+  .heat-cell{min-height:38px;padding:2px}
+  .heat-cell strong{font-size:7px}
+  .heat-cell small{font-size:5px;letter-spacing:0}
+  .site-footer{display:grid;grid-template-columns:1fr;gap:5px}
+  .result-actions .secondary-button{flex:1;justify-content:center}
+  .history-info small{max-width:34vw}
+  .history-actions{gap:10px;flex-wrap:wrap}
+}
+
+@media(max-width:360px){
+  .sidebar .nav-link{padding:0 8px;font-size:9px}
+  .sidebar .nav-link svg{width:15px;height:15px}
+  .top-actions{gap:5px}
+  .github-link{width:32px;justify-content:center;padding:0}
+  .icon-button{width:32px;height:32px}
+  .welcome-row h1{font-size:34px}
+  .formula-card{padding:7px}
+}
