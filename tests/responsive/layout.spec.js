@@ -31,11 +31,18 @@ test('branding, navigation, and ODE/PDE workflows fit the viewport', async ({ pa
   await expectNoHorizontalOverflow(page);
 });
 
-test('favicon is served from the deployed base path', async ({ page, request }) => {
+test('favicon assets are served from the deployed base path', async ({ page, request }) => {
   await page.goto('./');
-  const faviconHref = await page.locator('link[rel="icon"]').getAttribute('href');
-  expect(faviconHref).toContain('/Numera/favicon.svg');
-  const response = await request.get(new URL(faviconHref, page.url()).toString());
-  expect(response.ok()).toBeTruthy();
-  expect(response.headers()['content-type']).toContain('image/svg+xml');
+
+  const svgHref = await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href');
+  expect(svgHref).toContain('/Numera/favicon.svg');
+  const svgResponse = await request.get(new URL(svgHref, page.url()).toString());
+  expect(svgResponse.ok()).toBeTruthy();
+  expect(svgResponse.headers()['content-type']).toContain('image/svg+xml');
+
+  const appleTouchHref = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href');
+  expect(appleTouchHref).toContain('/Numera/apple-touch-icon.png');
+  const appleTouchResponse = await request.get(new URL(appleTouchHref, page.url()).toString());
+  expect(appleTouchResponse.ok()).toBeTruthy();
+  expect(appleTouchResponse.headers()['content-type']).toContain('image/png');
 });
