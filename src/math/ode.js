@@ -9,12 +9,18 @@ const METHOD_LABELS = {
 };
 
 function finiteInput(value, label) {
+  if (value === null || value === undefined || String(value).trim() === '') {
+    throw new Error(`${label} is required.`);
+  }
   const number = Number(value);
   if (!Number.isFinite(number)) throw new Error(`${label} must be a finite number.`);
   return number;
 }
 
 function checkedTaylorOrder(value) {
+  if (value === null || value === undefined || String(value).trim() === '') {
+    throw new Error('Taylor order is required.');
+  }
   const order = Number(value);
   if (!Number.isInteger(order) || order < 2 || order > 8) {
     throw new Error('Taylor order must be an integer from 2 through 8.');
@@ -38,13 +44,15 @@ export function solveODE({ expression, method, x0, y0, xEnd, h, order = 4 }) {
   const f = (x, value) => evaluateExpression(fNode, { x, y: value });
   const points = [{ n: 0, x: startX, y }];
   const steps = [];
+  const snapTolerance = 1e-12 * Math.abs(requestedStep);
   let x = startX;
   while (direction * (endX - x) > 0) {
     if (steps.length >= 5000) throw new Error('Calculation exceeded 5,000 steps. Increase the step size.');
-    const remaining = endX - x;
-    const step = Math.abs(requestedStep) >= Math.abs(remaining) ? remaining : requestedStep;
-    const nextX = Math.abs(requestedStep) >= Math.abs(remaining) ? endX : x + step;
-    if (nextX === x) throw new Error('The step size is too small to advance x at the current floating-point precision.');
+    const nominalNextX = startX + (steps.length + 1) * requestedStep;
+    const reachesEnd = direction * (endX - nominalNextX) <= snapTolerance;
+    const nextX = reachesEnd ? endX : nominalNextX;
+    const step = nextX - x;
+    if (nextX === x || step === 0) throw new Error('The step size is too small to advance x at the current floating-point precision.');
     const f0 = f(x, y);
     let nextY;
     let details = [];
@@ -69,15 +77,16 @@ export function solveODE({ expression, method, x0, y0, xEnd, h, order = 4 }) {
       const k1 = step * f0;
       const midpointX = x + step / 2;
       const midpointY = y + k1 / 2;
-      const midpointSlope = f(midpointX, midpointY);
-      nextY = y + step * midpointSlope;
+      const k2 = step * f(midpointX, midpointY);
+      nextY = y + k2;
       details = [
-        `k = h f(x${steps.length}, y${steps.length}) = ${formatNumber(step)} × ${formatNumber(f0)} = ${formatNumber(k1)}`,
+        `k₁ = h f(x${steps.length}, y${steps.length}) = ${formatNumber(step)} × ${formatNumber(f0)} = ${formatNumber(k1)}`,
         `Midpoint: (${formatNumber(midpointX)}, ${formatNumber(midpointY)})`,
-        `y${steps.length + 1} = y${steps.length} + h f(x${steps.length} + h/2, y${steps.length} + k/2) = ${formatNumber(nextY)}`,
+        `k₂ = h f(x${steps.length} + h/2, y${steps.length} + k₁/2) = ${formatNumber(k2)}`,
+        `y${steps.length + 1} = y${steps.length} + k₂ = ${formatNumber(nextY)}`,
       ];
     } else if (method === 'rk4') {
-      const k1 = step * f(x, y);
+      const k1 = step * f0;
       const k2 = step * f(x + step / 2, y + k1 / 2);
       const k3 = step * f(x + step / 2, y + k2 / 2);
       const k4 = step * f(x + step, y + k3);

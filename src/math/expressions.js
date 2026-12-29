@@ -1,17 +1,160 @@
-import { all, create, derivative, parse } from 'mathjs';
+import {
+  absDependencies,
+  acosDependencies,
+  acoshDependencies,
+  addDependencies,
+  andDependencies,
+  asinDependencies,
+  asinhDependencies,
+  atan2Dependencies,
+  atanDependencies,
+  atanhDependencies,
+  ceilDependencies,
+  cosDependencies,
+  coshDependencies,
+  cotDependencies,
+  cothDependencies,
+  create,
+  cscDependencies,
+  cschDependencies,
+  derivativeDependencies,
+  divideDependencies,
+  eDependencies,
+  equalDependencies,
+  expDependencies,
+  floorDependencies,
+  largerDependencies,
+  largerEqDependencies,
+  log10Dependencies,
+  logDependencies,
+  maxDependencies,
+  minDependencies,
+  modDependencies,
+  multiplyDependencies,
+  notDependencies,
+  orDependencies,
+  parseDependencies,
+  piDependencies,
+  powDependencies,
+  roundDependencies,
+  secDependencies,
+  sechDependencies,
+  signDependencies,
+  simplifyDependencies,
+  sinDependencies,
+  sinhDependencies,
+  smallerDependencies,
+  smallerEqDependencies,
+  sqrtDependencies,
+  subtractDependencies,
+  tanDependencies,
+  tanhDependencies,
+  unaryMinusDependencies,
+  unaryPlusDependencies,
+  unequalDependencies,
+} from 'mathjs';
 
-const math = create(all);
+const EVAL_DEPENDENCIES = {
+  absDependencies,
+  acosDependencies,
+  acoshDependencies,
+  addDependencies,
+  andDependencies,
+  asinDependencies,
+  asinhDependencies,
+  atan2Dependencies,
+  atanDependencies,
+  atanhDependencies,
+  ceilDependencies,
+  cosDependencies,
+  coshDependencies,
+  cotDependencies,
+  cothDependencies,
+  cscDependencies,
+  cschDependencies,
+  divideDependencies,
+  eDependencies,
+  equalDependencies,
+  expDependencies,
+  floorDependencies,
+  largerDependencies,
+  largerEqDependencies,
+  log10Dependencies,
+  logDependencies,
+  maxDependencies,
+  minDependencies,
+  modDependencies,
+  multiplyDependencies,
+  notDependencies,
+  orDependencies,
+  parseDependencies,
+  piDependencies,
+  powDependencies,
+  roundDependencies,
+  secDependencies,
+  sechDependencies,
+  signDependencies,
+  sinDependencies,
+  sinhDependencies,
+  smallerDependencies,
+  smallerEqDependencies,
+  sqrtDependencies,
+  subtractDependencies,
+  tanDependencies,
+  tanhDependencies,
+  unaryMinusDependencies,
+  unaryPlusDependencies,
+  unequalDependencies,
+};
+
+// Isolated, minimal Math.js evaluation runtime: excludes evaluate, createUnit,
+// matrix/range allocators, and disables runtime import/parse overrides.
+const evalMath = create(EVAL_DEPENDENCIES);
+const evalParse = evalMath.parse;
+evalMath.import(
+  {
+    import() { throw new Error('Function import is disabled.'); },
+    parse() { throw new Error('Function parse is disabled.'); },
+  },
+  { override: true },
+);
+
+const symbolicMath = create({
+  ...EVAL_DEPENDENCIES,
+  derivativeDependencies,
+  simplifyDependencies,
+});
+
 const ALLOWED_FUNCTIONS = new Set([
   'abs', 'acos', 'acosh', 'asin', 'asinh', 'atan', 'atan2', 'atanh',
   'ceil', 'cos', 'cosh', 'exp', 'floor', 'log', 'log10', 'max', 'min',
   'round', 'sign', 'sin', 'sinh', 'sqrt', 'tan', 'tanh',
 ]);
+const DERIVATIVE_FUNCTIONS = new Set([
+  ...ALLOWED_FUNCTIONS,
+  'sec', 'csc', 'cot', 'sech', 'csch', 'coth',
+]);
+const NON_SMOOTH_FUNCTIONS = new Set([
+  'abs', 'atan2', 'ceil', 'floor', 'max', 'min', 'round', 'sign',
+]);
 const ALLOWED_SYMBOLS = new Set(['x', 'y', 'pi', 'e']);
-const ALLOWED_OPERATORS = new Set(['+', '-', '*', '/', '^', '%', '==', '!=', '<', '>', '<=', '>=', 'and', 'or']);
+const ALLOWED_OPERATORS = new Set([
+  '+', '-', '*', '/', '^', '%',
+  '==', '!=', '<', '>', '<=', '>=',
+  'and', 'or', 'not',
+]);
+const NON_SMOOTH_OPERATORS = new Set([
+  '%', '==', '!=', '<', '>', '<=', '>=', 'and', 'or', 'not',
+]);
+
 const MAX_SOURCE_LENGTH = 180;
 const MAX_INPUT_NODES = 100;
-const MAX_DERIVATIVE_NODES = 3000;
-const MAX_DERIVATIVE_TEXT_LENGTH = 30000;
+const MAX_TAYLOR_INPUT_NODES = 40;
+const MAX_DERIVATIVE_NODES = 2000;
+const MAX_SIMPLIFY_NODES = 800;
+const MAX_DERIVATIVE_TEXT_LENGTH = 20000;
+
+const COMPILED_CACHE = new WeakMap();
 
 function countNodes(node, maximum, description) {
   let count = 0;
@@ -22,21 +165,11 @@ function countNodes(node, maximum, description) {
   return count;
 }
 
-export function compileExpression(source) {
-  if (typeof source !== 'string' || !source.trim()) throw new Error('Enter a mathematical expression first.');
-  if (source.length > MAX_SOURCE_LENGTH) throw new Error(`Expression is too long (maximum ${MAX_SOURCE_LENGTH} characters).`);
-
-  let node;
-  try {
-    node = parse(source);
-  } catch (error) {
-    throw new Error(`Could not parse expression: ${error.message}`);
-  }
-
+function validateAst(rootNode, { maxNodes, allowedFunctions }) {
   let count = 0;
   function inspect(current) {
     count += 1;
-    if (count > MAX_INPUT_NODES) throw new Error('Expression is too complex.');
+    if (count > maxNodes) throw new Error('Expression is too complex.');
 
     if (current.isConstantNode) {
       if (typeof current.value !== 'number' || !Number.isFinite(current.value)) {
@@ -61,26 +194,72 @@ export function compileExpression(source) {
       return;
     }
     if (current.isOperatorNode) {
-      if (!ALLOWED_OPERATORS.has(current.op)) throw new Error("Operator “${current.op}” is not supported.");
+      if (!ALLOWED_OPERATORS.has(current.op)) {
+        throw new Error(`Operator “${current.op}” is not supported.`);
+      }
       current.args.forEach(inspect);
       return;
     }
     if (current.isFunctionNode) {
-      const name = current.fn?.name;
-      if (!ALLOWED_FUNCTIONS.has(name)) throw new Error(`Function “${name || 'unknown'}” is not supported.`);
+      if (!current.fn?.isSymbolNode) {
+        throw new Error('Method calls and dynamic function references are not supported.');
+      }
+      const name = current.fn.name;
+      if (!allowedFunctions.has(name)) {
+        throw new Error(`Function “${name || 'unknown'}” is not supported.`);
+      }
       current.args.forEach(inspect);
       return;
     }
     throw new Error('This expression contains an unsupported construct. Use arithmetic and supported math functions only.');
   }
 
-  inspect(node);
+  inspect(rootNode);
+}
+
+function assertSmoothForTaylor(node) {
+  let count = 0;
+  node.traverse((current) => {
+    count += 1;
+    if (count > MAX_TAYLOR_INPUT_NODES) {
+      throw new Error('Expression is too complex for symbolic Taylor expansion. Use a simpler expression or RK4.');
+    }
+    if (current.isConditionalNode) {
+      throw new Error('Taylor-series mode requires a smooth expression without piecewise conditionals. Use RK4 or another method instead.');
+    }
+    if (current.isOperatorNode && NON_SMOOTH_OPERATORS.has(current.op)) {
+      throw new Error(`Taylor-series mode does not support operator “${current.op}”. Use a smooth expression or RK4 instead.`);
+    }
+    if (current.isFunctionNode && current.fn?.isSymbolNode && NON_SMOOTH_FUNCTIONS.has(current.fn.name)) {
+      throw new Error(`Taylor-series mode does not support non-smooth function “${current.fn.name}”. Use RK4 or another method instead.`);
+    }
+  });
+}
+
+export function compileExpression(source) {
+  if (typeof source !== 'string' || !source.trim()) throw new Error('Enter a mathematical expression first.');
+  if (source.length > MAX_SOURCE_LENGTH) throw new Error(`Expression is too long (maximum ${MAX_SOURCE_LENGTH} characters).`);
+
+  let node;
+  try {
+    node = evalParse(source);
+  } catch (error) {
+    throw new Error(`Could not parse expression: ${error.message}`);
+  }
+
+  validateAst(node, { maxNodes: MAX_INPUT_NODES, allowedFunctions: ALLOWED_FUNCTIONS });
+  COMPILED_CACHE.set(node, node.compile());
   return node;
 }
 
 export function evaluateExpression(nodeOrSource, scope) {
   const node = typeof nodeOrSource === 'string' ? compileExpression(nodeOrSource) : nodeOrSource;
-  const value = node.evaluate(scope);
+  let compiled = COMPILED_CACHE.get(node);
+  if (!compiled) {
+    compiled = node.compile();
+    COMPILED_CACHE.set(node, compiled);
+  }
+  const value = compiled.evaluate(scope);
   if (typeof value === 'boolean') return value ? 1 : 0;
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     throw new Error('The expression did not produce a finite real number. Check for division by zero, complex values, or an invalid function domain.');
@@ -90,25 +269,34 @@ export function evaluateExpression(nodeOrSource, scope) {
 
 /** Build y', y'', ... using the total-derivative operator D = ∂x + f ∂y. */
 export function buildTotalDerivatives(expressionNode, order) {
+  assertSmoothForTaylor(expressionNode);
   const derivatives = [expressionNode];
+  const symbolicBase = symbolicMath.parse(expressionNode.toString());
+  const symbolicChain = [symbolicBase];
 
   for (let derivativeOrder = 2; derivativeOrder <= order; derivativeOrder += 1) {
     try {
-      const previous = derivatives[derivatives.length - 1];
-      const dx = derivative(previous, 'x');
-      const dy = derivative(previous, 'y');
+      const previous = symbolicChain[symbolicChain.length - 1];
+      const dx = symbolicMath.derivative(previous, 'x');
+      const dy = symbolicMath.derivative(previous, 'y');
       countNodes(dx, MAX_DERIVATIVE_NODES, 'Taylor derivative');
       countNodes(dy, MAX_DERIVATIVE_NODES, 'Taylor derivative');
 
-      const source = `${dx.toString()} + (${dy.toString()}) * (${expressionNode.toString()})`;
+      const source = `${dx.toString()} + (${dy.toString()}) * (${symbolicBase.toString()})`;
       if (source.length > MAX_DERIVATIVE_TEXT_LENGTH) {
         throw new Error('Taylor derivative expression is too long. Use a simpler right-hand side or a lower Taylor order.');
       }
-      const combined = parse(source);
-      countNodes(combined, MAX_DERIVATIVE_NODES, 'Taylor derivative');
-      const total = math.simplify(combined);
+      const combined = symbolicMath.parse(source);
+      const combinedCount = countNodes(combined, MAX_DERIVATIVE_NODES, 'Taylor derivative');
+      const total = combinedCount <= MAX_SIMPLIFY_NODES ? symbolicMath.simplify(combined) : combined;
       countNodes(total, MAX_DERIVATIVE_NODES, 'Taylor derivative');
-      derivatives.push(total);
+
+      const evalNode = evalParse(total.toString());
+      validateAst(evalNode, { maxNodes: MAX_DERIVATIVE_NODES, allowedFunctions: DERIVATIVE_FUNCTIONS });
+      COMPILED_CACHE.set(evalNode, evalNode.compile());
+
+      symbolicChain.push(total);
+      derivatives.push(evalNode);
     } catch (error) {
       throw new Error(`Could not construct Taylor derivative of order ${derivativeOrder}: ${error.message}`);
     }

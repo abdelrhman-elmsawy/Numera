@@ -4,12 +4,18 @@ const MAX_INTERIOR_NODES_PER_AXIS = 20;
 const MAX_ITERATIONS = 100000;
 
 function finiteNumber(value, label) {
+  if (value === null || value === undefined || String(value).trim() === '') {
+    throw new Error(`${label} is required.`);
+  }
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) throw new Error(`${label} must be a finite number.`);
   return parsed;
 }
 
 function positiveInteger(value, label, maximum) {
+  if (value === null || value === undefined || String(value).trim() === '') {
+    throw new Error(`${label} is required.`);
+  }
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed < 1 || parsed > maximum) {
     throw new Error(`${label} must be an integer between 1 and ${maximum}.`);
@@ -110,9 +116,13 @@ export function solveEllipticPDE({
   grid[rowCount + 1][0] = evaluateExpression(leftNode, { x: xa, y: yb });
   grid[rowCount + 1][cols + 1] = evaluateExpression(rightNode, { x: xb, y: yb });
 
-  const sourceValues = Array.from({ length: rowCount + 2 }, (_, j) =>
-    Array.from({ length: cols + 2 }, (_, i) => evaluateExpression(sourceNode, { x: xValues[i], y: yValues[j] })),
-  );
+  // Only interior nodes use the PDE source term f(x, y); boundary nodes are fixed by Dirichlet data.
+  const sourceValues = Array.from({ length: rowCount + 2 }, () => Array(cols + 2).fill(0));
+  for (let j = 1; j <= rowCount; j += 1) {
+    for (let i = 1; i <= cols; i += 1) {
+      sourceValues[j][i] = evaluateExpression(sourceNode, { x: xValues[i], y: yValues[j] });
+    }
+  }
 
   let iterations = 0;
   let maxChange = Infinity;

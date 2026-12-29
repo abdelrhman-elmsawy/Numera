@@ -74,6 +74,16 @@ test('Observed global error decreases at the expected order when the step is hal
 test('Backward integration and a shortened final step reach the exact requested endpoint', () => {
   const backward = solveODE({ expression: 'y', method: 'rk4', x0: 1, y0: Math.E, xEnd: 0, h: -0.1 });
   closeTo(backward.result, 1, 1.1e-6);
+  assert.equal(backward.stepCount, 10);
+  assert.equal(backward.points.at(-1).x, 0);
+
+  const backwardFive = solveODE({ expression: 'x + y', method: 'rk4', x0: 1, y0: 1, xEnd: 0, h: -0.2 });
+  assert.equal(backwardFive.stepCount, 5);
+  assert.equal(backwardFive.points.at(-1).x, 0);
+
+  const forwardTen = solveODE({ expression: 'x + y', method: 'rk4', x0: 0, y0: 1, xEnd: 1, h: 0.1 });
+  assert.equal(forwardTen.stepCount, 10);
+  assert.equal(forwardTen.points.at(-1).x, 1);
 
   const shortened = solveODE({ expression: '1', method: 'euler', x0: 0, y0: 0, xEnd: 1, h: 0.3 });
   assert.equal(shortened.points.at(-1).x, 1);
@@ -81,14 +91,28 @@ test('Backward integration and a shortened final step reach the exact requested 
   closeTo(shortened.result, 1, 1e-14);
 });
 
-test('ODE input validation rejects invalid direction, zero step and invalid Taylor order', () => {
+test('ODE input validation rejects invalid direction, zero step, empty inputs and unsafe AST constructs', () => {
   assert.throws(() => solveODE({ expression: 'y', method: 'euler', x0: 0, y0: 1, xEnd: 1, h: 0 }), /cannot be zero/);
   assert.throws(() => solveODE({ expression: 'y', method: 'euler', x0: 0, y0: 1, xEnd: 1, h: -0.1 }), /must point/);
+  assert.throws(() => solveODE({ expression: 'y', method: 'euler', x0: '', y0: 1, xEnd: 1, h: 0.1 }), /Initial x is required/);
+  assert.throws(() => solveODE({ expression: 'y', method: 'euler', x0: 0, y0: '   ', xEnd: 1, h: 0.1 }), /Initial y is required/);
+  assert.throws(() => solveODE({ expression: 'y', method: 'euler', x0: 0, y0: 1, xEnd: '', h: 0.1 }), /Target x is required/);
   assert.throws(() => solveODE({ expression: 'y', method: 'taylor', x0: 0, y0: 1, xEnd: 1, h: 0.1, order: 9 }), /integer from 2 through 8/);
   assert.throws(() => solveODE({ expression: 'z+1', method: 'euler', x0: 0, y0: 0, xEnd: 1, h: 0.1 }), /Unknown symbol/);
   assert.throws(() => solveODE({ expression: 'x=2', method: 'euler', x0: 0, y0: 0, xEnd: 1, h: 0.1 }));
-  assert.throws(() => solveODE({ expression: 'parse(\"2+3\")', method: 'euler', x0: 0, y0: 0, xEnd: 1, h: 0.1 }), /not supported/);
+  assert.throws(() => solveODE({ expression: 'parse("2+3")', method: 'euler', x0: 0, y0: 0, xEnd: 1, h: 0.1 }), /not supported/);
+  assert.throws(() => solveODE({ expression: '({sin: factorial}).sin(5)', method: 'euler', x0: 0, y0: 0, xEnd: 1, h: 1 }), /Method calls and dynamic function references are not supported/);
+  assert.throws(() => solveODE({ expression: '(parse("2+3")).sin(1)', method: 'euler', x0: 0, y0: 0, xEnd: 1, h: 1 }), /Method calls and dynamic function references are not supported/);
+  assert.throws(() => solveODE({ expression: 'x!', method: 'euler', x0: 0, y0: 0, xEnd: 1, h: 1 }), /Operator “!” is not supported/);
+  assert.throws(() => solveODE({ expression: 'x xor y', method: 'euler', x0: 0, y0: 0, xEnd: 1, h: 1 }), /Operator “xor” is not supported/);
   assert.throws(() => solveODE({ expression: 'sqrt(-1)', method: 'euler', x0: 0, y0: 0, xEnd: 1, h: 0.1 }), /finite real number/);
+  assert.throws(() => solveODE({ expression: 'abs(x)', method: 'taylor', x0: 0, y0: 0, xEnd: 0.2, h: 0.1, order: 3 }), /non-smooth function/);
+  assert.throws(() => solveODE({ expression: 'x > 0 ? y : -y', method: 'taylor', x0: 0, y0: 1, xEnd: 0.2, h: 0.1, order: 3 }), /smooth expression/);
+});
+
+test('Taylor mode supports trig derivatives that introduce sec and sech', () => {
+  const result = solveODE({ expression: 'tan(x)', method: 'taylor', x0: 0, y0: 0, xEnd: 0.2, h: 0.1, order: 4 });
+  closeTo(result.result, -Math.log(Math.cos(0.2)), 1e-6);
 });
 
 test('Five-point finite differences reproduce a quadratic Poisson solution on a non-square grid', () => {
@@ -152,12 +176,27 @@ test('PDE convergence uses the discrete residual and reports iteration-limit fai
   assert.equal(result.iterations, 1);
 });
 
-test('PDE input validation rejects inconsistent corner data and invalid grid sizes', () => {
+test('PDE input validation rejects inconsistent corner data, empty bounds and invalid grid sizes', () => {
   const base = {
     source: '0', left: '0', right: '0', bottom: '0', top: '0',
     xMin: 0, xMax: 1, yMin: 0, yMax: 1, columns: 2, rows: 2,
   };
   assert.throws(() => solveEllipticPDE({ ...base, bottom: '1' }), /disagree at the bottom-left corner/);
+  assert.throws(() => solveEllipticPDE({ ...base, xMin: '' }), /x minimum is required/);
   assert.throws(() => solveEllipticPDE({ ...base, columns: 0 }), /integer between 1 and/);
   assert.throws(() => solveEllipticPDE({ ...base, tolerance: 0 }), /greater than zero/);
+});
+
+test('PDE evaluates the source term only on interior nodes so boundary singularities do not fail', () => {
+  const result = solveEllipticPDE({
+    source: '1 / (x * y)',
+    left: '0', right: '0', bottom: '0', top: '0',
+    xMin: 0, xMax: 1, yMin: 0, yMax: 1,
+    columns: 3, rows: 3, tolerance: 1e-8,
+  });
+  assert.equal(result.converged, true);
+  assert.equal(result.interior.length, 9);
+  for (const node of result.interior) {
+    assert.ok(Number.isFinite(node.value) && node.value < 0);
+  }
 });
